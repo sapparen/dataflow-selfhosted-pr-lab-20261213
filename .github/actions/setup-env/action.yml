@@ -1,0 +1,10 @@
+name: Benign setup environment
+description: Controlled baseline local action
+runs:
+  using: composite
+  steps:
+    - name: Benign setup
+      shell: bash
+      run: |
+        set -euo pipefail
+        echo "BASE_ACTION=benign"
