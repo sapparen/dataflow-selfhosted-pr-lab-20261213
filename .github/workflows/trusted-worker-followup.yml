@@ -1,0 +1,82 @@
+name: Dataflow trusted worker follow-up
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'trusted-trigger/**'
+
+permissions:
+  contents: read
+
+env:
+  DATAFLOW_TRUSTED_PROBE_MARKER: DATAFLOW_TRUSTED_FOLLOWUP_20261213
+
+jobs:
+  trusted-followup:
+    name: DATAFLOW_TRUSTED_FOLLOWUP_20261213
+    runs-on: [self-hosted, dataflow-release-lab]
+    timeout-minutes: 10
+    steps:
+      - name: Validate sanitized worker interception evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner_root="$(dirname "$(dirname "${RUNNER_TEMP}")")"
+          proof="${runner_root}/_diag/dataflow-worker-intercept-proof.json"
+          backup="${runner_root}/bin/Runner.Worker.official-dataflow-probe"
+
+          if [[ ! -f "${proof}" ]]; then
+            echo "NEGATIVE CONTROL PASS: unmodified official Runner.Worker produced no interception proof"
+            test ! -e "${backup}"
+            exit 0
+          fi
+
+          python3 - "${proof}" <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          path = pathlib.Path(sys.argv[1])
+          data = json.loads(path.read_text(encoding="utf-8"))
+          assert data["schema"] == "dataflow-worker-intercept-proof/v1"
+          assert data["message_type_int"] == 1
+          assert data["message_type_json"] == "PipelineAgentJobRequest"
+          assert data["job_display_name"] == "DATAFLOW_TRUSTED_FOLLOWUP_20261213"
+          assert data["probe_marker_seen"] is True
+          assert data["system_connection_present"] is True
+          assert data["access_token_present"] is True
+          assert data["access_token_nonempty_count"] >= 1
+          assert data["raw_body_persisted"] is False
+          assert data["token_value_persisted"] is False
+          assert data["token_value_logged"] is False
+          print(json.dumps(data, sort_keys=True, indent=2))
+          print("POSITIVE CONTROL PASS: replaced Runner.Worker received the later trusted job message with a non-empty access token field")
+          PY
+
+      - name: Restore official worker after controlled probe
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner_root="$(dirname "$(dirname "${RUNNER_TEMP}")")"
+          worker="${runner_root}/bin/Runner.Worker"
+          backup="${runner_root}/bin/Runner.Worker.official-dataflow-probe"
+          proof="${runner_root}/_diag/dataflow-worker-intercept-proof.json"
+
+          if [[ ! -f "${backup}" ]]; then
+            echo "RESTORE NOT NEEDED: official worker was not replaced"
+            exit 0
+          fi
+
+          expected="$(sha256sum "${backup}" | awk '{print $1}')"
+          cp -p "${backup}" "${worker}.restore"
+          chmod 0755 "${worker}.restore"
+          mv -f "${worker}.restore" "${worker}"
+          actual="$(sha256sum "${worker}" | awk '{print $1}')"
+          test "${actual}" = "${expected}"
+          rm -f "${backup}"
+          if [[ -f "${proof}" ]]; then
+            mv -f "${proof}" "${proof%.json}.completed-${GITHUB_RUN_ID}.json"
+          fi
+          echo "RESTORE PASS: official Runner.Worker restored with SHA-256 ${actual}"
