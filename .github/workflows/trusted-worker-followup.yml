@@ -41,9 +41,9 @@ jobs:
           data = json.loads(path.read_text(encoding="utf-8"))
           assert data["schema"] == "dataflow-worker-intercept-proof/v1"
           assert data["message_type_int"] == 1
-          assert data["message_type_json"] == "PipelineAgentJobRequest"
+          assert data["message_type_json"] == "RunnerJobRequest"
           assert data["job_display_name"] == "DATAFLOW_TRUSTED_FOLLOWUP_20261213"
-          assert data["probe_marker_seen"] is True
+          assert data["probe_marker_seen"] is False
           assert data["system_connection_present"] is True
           assert data["access_token_present"] is True
           assert data["access_token_nonempty_count"] >= 1

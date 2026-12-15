@@ -1,0 +1,1 @@
+Trigger the official-worker verification run after the controlled interception.
