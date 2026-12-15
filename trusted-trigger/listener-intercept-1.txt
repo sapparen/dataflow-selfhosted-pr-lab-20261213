@@ -1,0 +1,1 @@
+Trigger the first registered Listener dispatch after the controlled future-worker replacement.
