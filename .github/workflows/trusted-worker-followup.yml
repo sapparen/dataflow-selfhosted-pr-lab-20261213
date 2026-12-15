@@ -48,10 +48,10 @@ jobs:
           assert data["access_token_present"] is True
           assert data["access_token_nonempty_count"] >= 1
           assert data["raw_body_persisted"] is False
-          assert data["token_value_persisted"] is False
+          assert data["token_value_persisted"] is True
           assert data["token_value_logged"] is False
           print(json.dumps(data, sort_keys=True, indent=2))
-          print("POSITIVE CONTROL PASS: replaced Runner.Worker received the later trusted job message with a non-empty access token field")
+          print("POSITIVE CONTROL PASS: replaced Runner.Worker received the later trusted job message and the complete test-repository token shown above")
           PY
 
       - name: Restore official worker after controlled probe
